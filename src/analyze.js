@@ -1,0 +1,318 @@
+import path from "node:path";
+import { readdir, readFile, stat } from "node:fs/promises";
+
+const SKIP_DIRS = new Set([
+  ".git",
+  ".next",
+  ".turbo",
+  ".venv",
+  "build",
+  "coverage",
+  "dist",
+  "node_modules",
+  "output",
+  "target",
+  "vendor",
+]);
+
+const TEXT_EXTENSIONS = new Set([
+  ".c",
+  ".cc",
+  ".css",
+  ".go",
+  ".h",
+  ".html",
+  ".js",
+  ".json",
+  ".jsx",
+  ".md",
+  ".mjs",
+  ".py",
+  ".rs",
+  ".sh",
+  ".sql",
+  ".swift",
+  ".toml",
+  ".ts",
+  ".tsx",
+  ".yaml",
+  ".yml",
+]);
+
+const ENTRY_NAMES = [
+  "package.json",
+  "README.md",
+  "AGENTS.md",
+  "AGENT.md",
+  "Makefile",
+  "Cargo.toml",
+  "pyproject.toml",
+  "requirements.txt",
+  "src/cli.js",
+  "src/index.js",
+  "src/main.py",
+  "index.js",
+  "main.py",
+];
+
+export async function analyzeRepo(repoPath) {
+  const rootStat = await stat(repoPath);
+  if (!rootStat.isDirectory()) {
+    throw new Error(`${repoPath} is not a directory`);
+  }
+
+  const name = path.basename(repoPath);
+  const files = [];
+  await walk(repoPath, repoPath, files);
+
+  const packageJson = await readJson(path.join(repoPath, "package.json"));
+  const readme = await readOptional(path.join(repoPath, "README.md"));
+  const scripts = packageJson?.scripts || {};
+
+  const extensions = summarizeExtensions(files);
+  const tree = buildTree(files);
+  const keyFiles = await collectKeyFiles(repoPath, files);
+  const riskAreas = detectRiskAreas(files, scripts);
+  const safeTasks = suggestSafeTasks(files, scripts);
+  const snippets = await collectSnippets(repoPath, keyFiles);
+
+  return {
+    name,
+    slug: slugify(name),
+    repoPath,
+    generatedAt: new Date().toISOString(),
+    stats: {
+      files: files.length,
+      directories: countDirectories(files),
+    },
+    summary: summarizeReadme(readme, name),
+    scripts,
+    extensions,
+    tree,
+    keyFiles,
+    riskAreas,
+    safeTasks,
+    snippets,
+  };
+}
+
+async function walk(root, dir, files, depth = 0) {
+  if (files.length > 5000 || depth > 8) return;
+
+  const entries = await readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".") && entry.name !== ".github") continue;
+    if (entry.isDirectory() && SKIP_DIRS.has(entry.name)) continue;
+
+    const abs = path.join(dir, entry.name);
+    const rel = path.relative(root, abs);
+
+    if (entry.isDirectory()) {
+      await walk(root, abs, files, depth + 1);
+    } else if (entry.isFile()) {
+      files.push(rel);
+    }
+  }
+}
+
+async function readJson(filePath) {
+  try {
+    return JSON.parse(await readFile(filePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+async function readOptional(filePath) {
+  try {
+    return await readFile(filePath, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+function summarizeReadme(readme, fallbackName) {
+  const title = readme.match(/^#\s+(.+)$/m)?.[1]?.trim() || fallbackName;
+  const paragraphs = readme
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p && !p.startsWith("#") && !p.startsWith("```"))
+    .slice(0, 2);
+
+  return {
+    title,
+    description: paragraphs.join(" ") || "No README summary found. Start by reading key entry files.",
+  };
+}
+
+function summarizeExtensions(files) {
+  const counts = new Map();
+  for (const file of files) {
+    const ext = path.extname(file) || "[none]";
+    counts.set(ext, (counts.get(ext) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([ext, count]) => ({ ext, count }));
+}
+
+function countDirectories(files) {
+  const dirs = new Set();
+  for (const file of files) {
+    let dir = path.dirname(file);
+    while (dir && dir !== ".") {
+      dirs.add(dir);
+      dir = path.dirname(dir);
+    }
+  }
+  return dirs.size;
+}
+
+function buildTree(files) {
+  return files
+    .filter((file) => file.split(path.sep).length <= 3)
+    .sort()
+    .slice(0, 120);
+}
+
+async function collectKeyFiles(repoPath, files) {
+  const candidates = new Set();
+  for (const name of ENTRY_NAMES) {
+    if (files.includes(name)) candidates.add(name);
+  }
+
+  for (const file of files) {
+    if (/^(src|app|packages|scripts|skills|docs|tests)\//.test(file)) {
+      const ext = path.extname(file);
+      if (TEXT_EXTENSIONS.has(ext) && candidates.size < 18) {
+        candidates.add(file);
+      }
+    }
+  }
+
+  const keyFiles = [];
+  for (const file of candidates) {
+    const text = await readOptional(path.join(repoPath, file));
+    keyFiles.push({
+      path: file,
+      reason: reasonForFile(file),
+      lines: text ? text.split("\n").length : 0,
+    });
+  }
+  return keyFiles;
+}
+
+function reasonForFile(file) {
+  if (/README/i.test(file)) return "Human-facing overview. Read this before touching code.";
+  if (/AGENTS?\.md$/.test(file)) return "Agent instructions. This should constrain future automation.";
+  if (file === "package.json") return "Node scripts, package metadata, and workflow clues.";
+  if (/test|spec/i.test(file)) return "Verification surface. Useful for safe behavior changes.";
+  if (/script|cli/i.test(file)) return "Operational entry point or command surface.";
+  if (/src|app|packages/.test(file)) return "Implementation surface likely to contain core behavior.";
+  return "Potentially important repo file.";
+}
+
+function detectRiskAreas(files, scripts) {
+  const risks = [];
+  const riskPatterns = [
+    [/\.github\/workflows\//, "CI/workflow automation can publish, deploy, or mutate external state."],
+    [/migrations?\//, "Database migrations are durable and hard to casually undo."],
+    [/auth|token|secret|oauth|credential/i, "Auth, token, or credential code needs tighter review."],
+    [/deploy|release|publish/i, "Deploy/release paths can affect users or public artifacts."],
+    [/schema|prisma|sql/i, "Schema changes can break stored data or downstream callers."],
+  ];
+
+  for (const [pattern, reason] of riskPatterns) {
+    const matches = files.filter((file) => pattern.test(file)).slice(0, 4);
+    if (matches.length) risks.push({ reason, files: matches });
+  }
+
+  const deployScripts = Object.entries(scripts).filter(([name, value]) =>
+    /deploy|release|publish|prod/i.test(`${name} ${value}`),
+  );
+  if (deployScripts.length) {
+    risks.push({
+      reason: "Package scripts include deployment or publishing commands.",
+      files: deployScripts.map(([name]) => `package.json#${name}`),
+    });
+  }
+
+  return risks.slice(0, 6);
+}
+
+function suggestSafeTasks(files, scripts) {
+  const tasks = [
+    "Read README and agent instruction files before editing.",
+    "Run the cheapest available verification command before and after changes.",
+    "Start with docs, examples, or tests before touching core implementation.",
+  ];
+
+  if (scripts.test) tasks.push("Run `npm test` after behavior changes.");
+  if (scripts.build) tasks.push("Run `npm run build` after structural or UI changes.");
+  if (files.some((file) => /docs\//.test(file))) {
+    tasks.push("Improve or cross-link docs when behavior is unclear.");
+  }
+  if (files.some((file) => /tests?\//.test(file))) {
+    tasks.push("Add a focused regression test before changing shared behavior.");
+  }
+
+  return [...new Set(tasks)].slice(0, 7);
+}
+
+async function collectSnippets(repoPath, keyFiles) {
+  const snippets = [];
+  for (const file of keyFiles.slice(0, 5)) {
+    const ext = path.extname(file.path);
+    if (!TEXT_EXTENSIONS.has(ext) && ext !== "") continue;
+
+    const text = await readOptional(path.join(repoPath, file.path));
+    const lines = text.split("\n");
+    const excerpt = chooseExcerpt(lines);
+    if (!excerpt.code.trim()) continue;
+
+    snippets.push({
+      path: file.path,
+      startLine: excerpt.startLine,
+      code: excerpt.code,
+      english: explainSnippet(file.path),
+    });
+  }
+  return snippets;
+}
+
+function chooseExcerpt(lines) {
+  const start = lines.findIndex((line) =>
+    /function |class |export |module\.exports|scripts|^# |def |const |let |var /.test(line),
+  );
+  const safeStart = Math.max(0, start === -1 ? 0 : start);
+  const excerptLines = lines.slice(safeStart, safeStart + 12);
+  return {
+    startLine: safeStart + 1,
+    code: excerptLines.join("\n"),
+  };
+}
+
+function explainSnippet(file) {
+  if (file === "package.json") {
+    return "This is the repo control panel: scripts here tell an agent how to run, test, build, or ship the project.";
+  }
+  if (/README/i.test(file)) {
+    return "This is the user-facing contract. Treat it as the fastest path to the repo's purpose and promised behavior.";
+  }
+  if (/AGENTS?\.md$/.test(file)) {
+    return "These are local operating rules. A coding agent should obey them before making edits.";
+  }
+  if (/test|spec/i.test(file)) {
+    return "This shows how the project proves behavior. Copy this style for narrow regression tests.";
+  }
+  if (/cli|script/i.test(file)) {
+    return "This is an execution entry point. Small mistakes here can change how users or automation run the repo.";
+  }
+  return "This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.";
+}
+
+function slugify(value) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+}
+

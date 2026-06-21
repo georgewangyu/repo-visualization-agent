@@ -1,0 +1,15 @@
+{
+  "name": "repo-to-agent-onboarding",
+  "version": "0.1.0",
+  "description": "Generate static HTML onboarding packets that help coding agents understand a repository.",
+  "type": "module",
+  "bin": {
+    "repo-to-agent-onboarding": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "smoke": "node src/cli.js ../inspiration-open-source-projects/codebase-to-course --out output/codebase-to-course.html"
+  },
+  "license": "MIT"
+}
+

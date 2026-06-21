@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Scripts Agent Onboarding</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --bg: #faf7f2;
+  --bg-warm: #f5f0e8;
+  --surface: #fffaf3;
+  --ink: #2c2a28;
+  --muted: #6b6560;
+  --line: #e5dfd6;
+  --accent: #d94f30;
+  --accent-soft: #fdeee9;
+  --code: #1e1e2e;
+  --teal: #2a7b9b;
+  --green: #2d8b55;
+  --font-display: "Bricolage Grotesque", Georgia, serif;
+  --font-body: "DM Sans", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-body);
+  line-height: 1.6;
+}
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 52px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: rgba(250, 247, 242, 0.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0;
+  background: var(--accent);
+}
+.dots { display: flex; gap: 8px; }
+.dots a {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+}
+.module {
+  min-height: 100dvh;
+  padding: 88px 24px 72px;
+}
+.warm { background: var(--bg-warm); }
+.hero {
+  display: grid;
+  align-content: center;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font: 700 12px var(--font-mono);
+}
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 1.05;
+}
+h1 { max-width: 820px; font-size: clamp(44px, 8vw, 92px); }
+h2 { max-width: 780px; font-size: clamp(34px, 5vw, 60px); }
+h3 { margin-bottom: 18px; font-size: 24px; }
+.lede { max-width: 760px; color: var(--muted); font-size: 20px; }
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 36px;
+}
+.stat-row div, .panel, .file-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(44, 42, 40, 0.08);
+}
+.stat-row div { padding: 20px; }
+.stat-row strong {
+  display: block;
+  font: 800 36px var(--font-display);
+  color: var(--accent);
+}
+.stat-row span { color: var(--muted); }
+.section-heading {
+  max-width: 1040px;
+  margin: 0 auto 32px;
+}
+.grid {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  gap: 20px;
+}
+.two { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+.panel { padding: 24px; overflow: hidden; }
+.accent { border-top: 4px solid var(--accent); }
+.bars { display: grid; gap: 14px; }
+.bar {
+  display: grid;
+  grid-template-columns: 64px 1fr 40px;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.bar div { height: 10px; background: var(--accent-soft); border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.tree {
+  max-height: 460px;
+  overflow: auto;
+  padding: 18px;
+  background: var(--code);
+  color: #cdd6f4;
+  border-radius: 10px;
+  font: 13px/1.55 var(--font-mono);
+}
+.cards {
+  max-width: 1040px;
+  margin: 0 auto 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.file-card { padding: 18px; }
+code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--teal);
+}
+.file-card p { margin: 12px 0; color: var(--muted); }
+.file-card span { font: 700 12px var(--font-mono); color: var(--accent); }
+.scripts { max-width: 1040px; margin: 0 auto; }
+.command-grid { display: grid; gap: 12px; }
+.command-grid div {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.command-grid span { color: var(--muted); font-family: var(--font-mono); font-size: 13px; }
+.risk { padding: 14px 0; border-top: 1px solid var(--line); }
+.risk p { margin: 0 0 8px; }
+.risk ul { margin: 0; padding-left: 18px; }
+.steps { margin: 0; padding-left: 22px; }
+.steps li { margin-bottom: 14px; }
+.snippets {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  gap: 22px;
+}
+.translation {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(44, 42, 40, 0.1);
+}
+.code-pane {
+  background: var(--code);
+  color: #cdd6f4;
+  padding: 22px;
+  min-width: 0;
+}
+.code-pane span, .english-pane span {
+  display: block;
+  margin-bottom: 14px;
+  opacity: 0.66;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font: 700 11px var(--font-mono);
+}
+.code-pane pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 13px/1.55 var(--font-mono);
+}
+.english-pane {
+  padding: 22px;
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+}
+.english-pane p { margin: 0; color: var(--muted); font-size: 18px; }
+footer {
+  padding: 28px 24px;
+  color: var(--muted);
+  text-align: center;
+  font: 12px var(--font-mono);
+  background: var(--bg);
+}
+@media (max-width: 800px) {
+  .stat-row, .two, .cards, .translation { grid-template-columns: 1fr; }
+  .command-grid div { grid-template-columns: 1fr; }
+  .topbar { padding: 0 14px; }
+}
+</style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="progress" id="progress"></div>
+    <span>agent-scripts</span>
+    <div class="dots" aria-label="Sections">
+      <a href="#map" aria-label="map"></a><a href="#files" aria-label="files"></a><a href="#risks" aria-label="risks"></a><a href="#snippets" aria-label="snippets"></a>
+    </div>
+  </nav>
+
+  <header class="hero module">
+    <p class="eyebrow">Repo To Agent Onboarding</p>
+    <h1>Agent Scripts Agent Onboarding</h1>
+    <p class="lede">Shared agent instructions, skills, and small portable helpers for Peter&#39;s local workspaces. This repo is the canonical place for: - `AGENTS.MD`: shared hard rules for Codex/Claude-style agents - `skills/`: reusable workflow skills, including repo-owned skills exposed by symlink - `scripts/`: dependency-light helpers used across projects - `hooks/`: local guardrails such as skill validation</p>
+    <div class="stat-row">
+      <div><strong>130</strong><span>files scanned</span></div>
+      <div><strong>95</strong><span>directories</span></div>
+      <div><strong>.md</strong><span>dominant file type</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="module" id="map">
+      <div class="section-heading">
+        <p class="eyebrow">Architecture Map</p>
+        <h2>Start with the shape before touching code.</h2>
+      </div>
+      <div class="grid two">
+        <article class="panel">
+          <h3>File Mix</h3>
+          <div class="bars">
+            <div class="bar"><span>.md</span><div><i style="width:100%"></i></div><b>82</b></div><div class="bar"><span>.yaml</span><div><i style="width:21%"></i></div><b>17</b></div><div class="bar"><span>[none]</span><div><i style="width:10%"></i></div><b>8</b></div><div class="bar"><span>.sh</span><div><i style="width:8%"></i></div><b>6</b></div><div class="bar"><span>.py</span><div><i style="width:8%"></i></div><b>6</b></div><div class="bar"><span>.ts</span><div><i style="width:8%"></i></div><b>4</b></div><div class="bar"><span>.json</span><div><i style="width:8%"></i></div><b>3</b></div><div class="bar"><span>.yml</span><div><i style="width:8%"></i></div><b>1</b></div>
+          </div>
+        </article>
+        <article class="panel">
+          <h3>Top-Level Tree</h3>
+          <pre class="tree">./.github/workflows/ci.yml
+./AGENTS.MD
+./CHANGELOG.md
+./LICENSE
+./README.md
+./docs/RELEASING-MAC.md
+./docs/RELEASING.md
+./docs/concurrency.md
+./docs/mac-app.md
+./docs/npm-publish-with-1password.md
+./docs/slash-commands.md
+./docs/slash-commands/README.md
+./docs/slash-commands/acceptpr.md
+./docs/slash-commands/fixissue.md
+./docs/slash-commands/handoff.md
+./docs/slash-commands/landpr.md
+./docs/slash-commands/pickup.md
+./docs/slash-commands/raise.md
+./docs/slash-commands/sectriage.md
+./docs/subagent.md
+./docs/update-changelog.md
+./docs/windows.md
+./hooks/pre-commit
+./release/sparkle_lib.sh
+./scripts/browser-tools.ts
+./scripts/committer
+./scripts/docs-list.ts
+./scripts/nanobanana
+./scripts/shazam-song
+./scripts/trash.ts
+./scripts/validate-skills
+./skills/agent-transcript/SKILL.md
+./skills/beeper/SKILL.md
+./skills/browser-use/SKILL.md
+./skills/browser-use/mcporter-config.md
+./skills/clawsweeper-status/SKILL.md
+./skills/clickclack/SKILL.md
+./skills/cloudflare-registrar/SKILL.md
+./skills/codex-debugging/SKILL.md
+./skills/create-cli/SKILL.md
+./skills/discord-clawd/SKILL.md
+./skills/domain-dns-ops/SKILL.md
+./skills/frontend-design/LICENSE.txt
+./skills/frontend-design/SKILL.md
+./skills/github-author-context/SKILL.md
+./skills/github-cache-hygiene/SKILL.md
+./skills/github-deep-review/SKILL.md
+./skills/github-project-triage/SKILL.md
+./skills/hopper-debugger/SKILL.md
+./skills/instruments-profiling/SKILL.md
+./skills/mac-maintenance/SKILL.md
+./skills/maintainer-orchestrator/SKILL.md
+./skills/markdown-converter/SKILL.md
+./skills/nano-banana-pro/SKILL.md
+./skills/native-app-performance/SKILL.md
+./skills/notcrawl/SKILL.md
+./skills/npm/SKILL.md
+./skills/obsidian/SKILL.md
+./skills/one-password/SKILL.md
+./skills/openai-image-gen/SKILL.md
+./skills/openclaw-relay/SKILL.md
+./skills/oracle/SKILL.md
+./skills/peekaboo/SKILL.md
+./skills/release-mac-app/SKILL.md
+./skills/release-tweets/SKILL.md
+./skills/reminders/SKILL.md
+./skills/remote-mac/SKILL.md
+./skills/skill-cleaner/SKILL.md
+./skills/sonos/SKILL.md
+./skills/speaking/SKILL.md
+./skills/ssh-doctor/SKILL.md
+./skills/swift-concurrency-expert/SKILL.md
+./skills/swiftui-liquid-glass/SKILL.md
+./skills/swiftui-performance-audit/SKILL.md
+./skills/swiftui-view-refactor/SKILL.md
+./skills/things-todo/SKILL.md
+./skills/twilio-sms/SKILL.md
+./skills/video-transcript-downloader/SKILL.md
+./skills/video-transcript-downloader/package-lock.json
+./skills/video-transcript-downloader/package.json
+./skills/vm-lab/SKILL.md
+./skills/whatsapp/SKILL.md
+./skills/wrangler/SKILL.md
+./skills/xurl/SKILL.md
+./tools.md</pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="module warm" id="files">
+      <div class="section-heading">
+        <p class="eyebrow">Agent Reading Order</p>
+        <h2>These files are the first tour stops.</h2>
+      </div>
+      <div class="cards">
+        <article class="file-card">
+    <code>README.md</code>
+    <p>Human-facing overview. Read this before touching code.</p>
+    <span>93 lines</span>
+  </article><article class="file-card">
+    <code>docs/RELEASING-MAC.md</code>
+    <p>Potentially important repo file.</p>
+    <span>160 lines</span>
+  </article><article class="file-card">
+    <code>docs/RELEASING.md</code>
+    <p>Potentially important repo file.</p>
+    <span>15 lines</span>
+  </article><article class="file-card">
+    <code>docs/concurrency.md</code>
+    <p>Potentially important repo file.</p>
+    <span>98 lines</span>
+  </article><article class="file-card">
+    <code>docs/mac-app.md</code>
+    <p>Implementation surface likely to contain core behavior.</p>
+    <span>86 lines</span>
+  </article><article class="file-card">
+    <code>docs/npm-publish-with-1password.md</code>
+    <p>Potentially important repo file.</p>
+    <span>133 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands/README.md</code>
+    <p>Human-facing overview. Read this before touching code.</p>
+    <span>20 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands/acceptpr.md</code>
+    <p>Potentially important repo file.</p>
+    <span>46 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands/fixissue.md</code>
+    <p>Potentially important repo file.</p>
+    <span>20 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands/handoff.md</code>
+    <p>Potentially important repo file.</p>
+    <span>24 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands/landpr.md</code>
+    <p>Potentially important repo file.</p>
+    <span>114 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands/pickup.md</code>
+    <p>Potentially important repo file.</p>
+    <span>23 lines</span>
+  </article>
+      </div>
+      
+    </section>
+
+    <section class="module" id="risks">
+      <div class="section-heading">
+        <p class="eyebrow">Guardrails</p>
+        <h2>Where an agent should slow down.</h2>
+      </div>
+      <div class="grid two">
+        <article class="panel">
+          <h3>Risk Areas</h3>
+          <div class="risk">
+    <p>CI/workflow automation can publish, deploy, or mutate external state.</p>
+    <ul><li><code>.github/workflows/ci.yml</code></li></ul>
+  </div><div class="risk">
+    <p>Auth, token, or credential code needs tighter review.</p>
+    <ul><li><code>skills/github-author-context/SKILL.md</code></li><li><code>skills/github-author-context/agents/openai.yaml</code></li></ul>
+  </div><div class="risk">
+    <p>Deploy/release paths can affect users or public artifacts.</p>
+    <ul><li><code>docs/npm-publish-with-1password.md</code></li><li><code>release/sparkle_lib.sh</code></li><li><code>skills/release-mac-app/SKILL.md</code></li><li><code>skills/release-mac-app/scripts/lib/mac_release.sh</code></li></ul>
+  </div>
+        </article>
+        <article class="panel accent">
+          <h3>Safe First Tasks</h3>
+          <ol class="steps">
+            <li>Read README and agent instruction files before editing.</li><li>Run the cheapest available verification command before and after changes.</li><li>Start with docs, examples, or tests before touching core implementation.</li><li>Improve or cross-link docs when behavior is unclear.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <section class="module warm" id="snippets">
+      <div class="section-heading">
+        <p class="eyebrow">Exact Code, Plain English</p>
+        <h2>Use real snippets as the trust anchor.</h2>
+      </div>
+      <div class="snippets">
+        <article class="translation">
+    <div class="code-pane">
+      <span>README.md:1</span>
+      <pre><code># Agent Scripts
+
+Shared agent instructions, skills, and small portable helpers for Peter&#39;s local workspaces.
+
+This repo is the canonical place for:
+- `AGENTS.MD`: shared hard rules for Codex/Claude-style agents
+- `skills/`: reusable workflow skills, including repo-owned skills exposed by symlink
+- `scripts/`: dependency-light helpers used across projects
+- `hooks/`: local guardrails such as skill validation
+
+## Skills
+</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This is the user-facing contract. Treat it as the fastest path to the repo&#39;s purpose and promised behavior.</p>
+    </div>
+  </article><article class="translation">
+    <div class="code-pane">
+      <span>docs/RELEASING-MAC.md:7</span>
+      <pre><code># Releasing macOS Apps (Sparkle + GitHub)
+
+Reusable checklist distilled from recent VibeTunnel, Trimmy, and CodexBar releases. Adapt the script names and paths to the target repo before running anything.
+
+&gt; Must read: this master file lives at `~/Projects/agent-scripts/docs/RELEASING-MAC.md`. Open it alongside any repo-local release doc and reconcile differences before starting.
+
+## Scope &amp; Assumptions
+- Swift/SwiftUI macOS app shipped outside the App Store, updated via Sparkle (stable + optional prerelease feed).
+- Artifacts distributed through GitHub Releases; appcast XML is committed in the repo root.
+- Signing uses Developer ID Application cert and ed25519 Sparkle keys; notarization uses App Store Connect API keys.
+- Long-running steps (build, notarization, release scripts) should run in tmux/screen to avoid timeouts.
+</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
+    </div>
+  </article><article class="translation">
+    <div class="code-pane">
+      <span>docs/RELEASING.md:7</span>
+      <pre><code># Shared Release Guardrails
+
+- Title every GitHub release as `&lt;Project&gt; &lt;version&gt;` — never the version alone.
+- Release body = the curated changelog bullets for that version, verbatim and in order; no extra meta text.
+- Attach all shipping artifacts (zips/tarballs/checksums/dSYMs as applicable) that the downstream clients expect.
+- If the repo has its own release doc, follow it; otherwise adapt this guidance to the stack and add a repo-local checklist.
+- When a release publishes, verify the tag, assets, and notes on GitHub before announcing; fix mismatches immediately (retitle, re-upload assets, or retag if necessary).
+- NPM releases: assume login is already set up; publish may require the user’s 6-digit OTP or it will fail. If OTP/TOTP is in 1Password, prefer `op` (see `docs/npm-publish-with-1password.md`).
+</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
+    </div>
+  </article><article class="translation">
+    <div class="code-pane">
+      <span>docs/concurrency.md:1</span>
+      <pre><code># Swift Concurrency (Approachable) - RepoBar Notes
+
+## Goal
+Practical mental model: isolation first, async/await second.
+
+## Core Ideas
+- `async/await`: pause/resume, not background work.
+- Isolation domains: who can touch state, not which thread runs code.
+- Structured concurrency: prefer `async let` / `TaskGroup` over unstructured `Task`.
+- Inheritance: isolation flows from caller to callee unless you opt out.
+- Compiler safety: isolation and `Sendable` prevent data races.
+</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
+    </div>
+  </article><article class="translation">
+    <div class="code-pane">
+      <span>docs/mac-app.md:7</span>
+      <pre><code># New macOS App Scaffold (Sparkle + DevID + shared release flow)
+
+This is a practical, minimal checklist to get a new macOS (SwiftPM) menubar app ready for distribution via Sparkle and our shared release scripts.
+
+## 1) Project skeleton
+- SwiftPM package with `Resources` for assets and `Package.swift` targeting macOS 15+.
+- Add Sparkle dependency in `Package.swift`:
+  - `.package(url: &quot;https://github.com/sparkle-project/Sparkle&quot;, from: &quot;2.8.1&quot;)`
+  - Target dependency: `.product(name: &quot;Sparkle&quot;, package: &quot;Sparkle&quot;)`
+- Menubar entry point (MenuBarExtra) plus a thin Sparkle wrapper that enables updates only for signed/bundled builds.
+
+## 2) Bundle identifiers &amp; feeds</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
+    </div>
+  </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Generated 2026-06-21T21:39:45.313Z from /private/source
+  </footer>
+
+  <script>
+    const progress = document.getElementById("progress");
+    addEventListener("scroll", () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      progress.style.width = max > 0 ? ((scrollY / max) * 100) + "%" : "0%";
+    }, { passive: true });
+  </script>
+</body>
+</html>
