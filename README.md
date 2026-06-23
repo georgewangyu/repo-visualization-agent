@@ -25,16 +25,18 @@ Then open the generated HTML file in a browser.
 
 ## Example
 
-The first generated proof object is checked in here:
+Generated proof objects are checked in here:
 
 ```text
 examples/agent-scripts-onboarding.html
+examples/agent-reach-onboarding.html
 ```
 
-It was generated from:
+They were generated from:
 
 ```text
 ../inspiration-open-source-projects/agent-scripts
+../inspiration-open-source-projects/Agent-Reach
 ```
 
 ## Current Scope

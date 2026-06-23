@@ -6,6 +6,7 @@ const SKIP_DIRS = new Set([
   ".next",
   ".turbo",
   ".venv",
+  "__pycache__",
   "build",
   "coverage",
   "dist",
@@ -42,6 +43,8 @@ const TEXT_EXTENSIONS = new Set([
 const ENTRY_NAMES = [
   "package.json",
   "README.md",
+  "CLAUDE.md",
+  ".env.example",
   "AGENTS.md",
   "AGENT.md",
   "Makefile",
@@ -101,18 +104,24 @@ async function walk(root, dir, files, depth = 0) {
 
   const entries = await readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
-    if (entry.name.startsWith(".") && entry.name !== ".github") continue;
     if (entry.isDirectory() && SKIP_DIRS.has(entry.name)) continue;
+    if (entry.name.startsWith(".") && entry.name !== ".github" && entry.name !== ".env.example") {
+      continue;
+    }
 
     const abs = path.join(dir, entry.name);
     const rel = path.relative(root, abs);
 
     if (entry.isDirectory()) {
       await walk(root, abs, files, depth + 1);
-    } else if (entry.isFile()) {
+    } else if (entry.isFile() && !isGeneratedFile(entry.name)) {
       files.push(rel);
     }
   }
+}
+
+function isGeneratedFile(name) {
+  return /\.(pyc|pyo|class|o|so|dylib|dll)$/.test(name);
 }
 
 async function readJson(filePath) {
@@ -183,7 +192,11 @@ async function collectKeyFiles(repoPath, files) {
   }
 
   for (const file of files) {
-    if (/^(src|app|packages|scripts|skills|docs|tests)\//.test(file)) {
+    if (isLikelyEntryPoint(file)) candidates.add(file);
+  }
+
+  for (const file of files) {
+    if (/^(src|app|packages|scripts|skills|docs|tests|agent_reach|lib|bin)\//.test(file)) {
       const ext = path.extname(file);
       if (TEXT_EXTENSIONS.has(ext) && candidates.size < 18) {
         candidates.add(file);
@@ -198,19 +211,44 @@ async function collectKeyFiles(repoPath, files) {
       path: file,
       reason: reasonForFile(file),
       lines: text ? text.split("\n").length : 0,
+      score: scoreKeyFile(file),
     });
   }
-  return keyFiles;
+  return keyFiles.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
 }
 
 function reasonForFile(file) {
   if (/README/i.test(file)) return "Human-facing overview. Read this before touching code.";
-  if (/AGENTS?\.md$/.test(file)) return "Agent instructions. This should constrain future automation.";
+  if (/AGENTS?\.md$|CLAUDE\.md$/.test(file)) {
+    return "Agent instructions. This should constrain future automation.";
+  }
+  if (/\.env\.example$/.test(file)) return "Configuration contract. Shows required secrets without exposing real values.";
   if (file === "package.json") return "Node scripts, package metadata, and workflow clues.";
+  if (file === "pyproject.toml") return "Python package metadata, dependencies, and command entry points.";
   if (/test|spec/i.test(file)) return "Verification surface. Useful for safe behavior changes.";
   if (/script|cli/i.test(file)) return "Operational entry point or command surface.";
-  if (/src|app|packages/.test(file)) return "Implementation surface likely to contain core behavior.";
+  if (/config/i.test(file)) return "Configuration loading surface. Changes here can affect every environment.";
+  if (/core|main|index|server/i.test(file)) return "Core execution surface likely to coordinate the main behavior.";
+  if (/src|app|packages|agent_reach|lib/.test(file)) return "Implementation surface likely to contain core behavior.";
   return "Potentially important repo file.";
+}
+
+function isLikelyEntryPoint(file) {
+  return /(^|\/)(cli|main|index|server|app|core|config)\.(js|mjs|ts|tsx|py|go|rs|swift)$/.test(file);
+}
+
+function scoreKeyFile(file) {
+  let score = 0;
+  if (/^(README\.md|AGENTS?\.md|CLAUDE\.md)$/.test(file)) score += 100;
+  if (/^(package\.json|pyproject\.toml|Cargo\.toml|Makefile)$/.test(file)) score += 95;
+  if (/\.env\.example$/.test(file)) score += 90;
+  if (isLikelyEntryPoint(file)) score += 85;
+  if (/\/(cli|core|config|main|index|server)\./.test(file)) score += 75;
+  if (/^(src|app|packages|agent_reach|lib)\//.test(file)) score += 55;
+  if (/tests?\//.test(file)) score += 35;
+  if (/docs?\//.test(file)) score += 20;
+  if (/README/i.test(file) && file !== "README.md") score -= 10;
+  return score;
 }
 
 function detectRiskAreas(files, scripts) {
@@ -219,6 +257,8 @@ function detectRiskAreas(files, scripts) {
     [/\.github\/workflows\//, "CI/workflow automation can publish, deploy, or mutate external state."],
     [/migrations?\//, "Database migrations are durable and hard to casually undo."],
     [/auth|token|secret|oauth|credential/i, "Auth, token, or credential code needs tighter review."],
+    [/cookie|session|\.env\.example/i, "Cookie, session, and environment config paths can expose or mishandle account access."],
+    [/\/channels\/|\/integrations\//, "External platform adapters can trigger network calls, scraping, rate limits, or account-specific behavior."],
     [/deploy|release|publish/i, "Deploy/release paths can affect users or public artifacts."],
     [/schema|prisma|sql/i, "Schema changes can break stored data or downstream callers."],
   ];
@@ -262,7 +302,12 @@ function suggestSafeTasks(files, scripts) {
 
 async function collectSnippets(repoPath, keyFiles) {
   const snippets = [];
-  for (const file of keyFiles.slice(0, 5)) {
+  const snippetFiles = keyFiles
+    .filter((file) => !/README/i.test(file.path) || file.path === "README.md")
+    .sort((a, b) => snippetScore(b.path) - snippetScore(a.path) || a.path.localeCompare(b.path))
+    .slice(0, 5);
+
+  for (const file of snippetFiles) {
     const ext = path.extname(file.path);
     if (!TEXT_EXTENSIONS.has(ext) && ext !== "") continue;
 
@@ -279,6 +324,16 @@ async function collectSnippets(repoPath, keyFiles) {
     });
   }
   return snippets;
+}
+
+function snippetScore(file) {
+  let score = scoreKeyFile(file);
+  if (/README/i.test(file)) score -= 60;
+  if (/\.env\.example$/.test(file)) score -= 20;
+  if (/__init__\./.test(file)) score -= 50;
+  if (/\.(py|js|ts|tsx|go|rs|swift)$/.test(file)) score += 50;
+  if (/tests?\//.test(file)) score += 10;
+  return score;
 }
 
 function chooseExcerpt(lines) {
@@ -315,4 +370,3 @@ function explainSnippet(file) {
 function slugify(value) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
-

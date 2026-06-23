@@ -361,14 +361,6 @@ footer {
     <p>Human-facing overview. Read this before touching code.</p>
     <span>93 lines</span>
   </article><article class="file-card">
-    <code>docs/RELEASING-MAC.md</code>
-    <p>Potentially important repo file.</p>
-    <span>160 lines</span>
-  </article><article class="file-card">
-    <code>docs/RELEASING.md</code>
-    <p>Potentially important repo file.</p>
-    <span>15 lines</span>
-  </article><article class="file-card">
     <code>docs/concurrency.md</code>
     <p>Potentially important repo file.</p>
     <span>98 lines</span>
@@ -381,9 +373,17 @@ footer {
     <p>Potentially important repo file.</p>
     <span>133 lines</span>
   </article><article class="file-card">
-    <code>docs/slash-commands/README.md</code>
-    <p>Human-facing overview. Read this before touching code.</p>
-    <span>20 lines</span>
+    <code>docs/RELEASING-MAC.md</code>
+    <p>Potentially important repo file.</p>
+    <span>160 lines</span>
+  </article><article class="file-card">
+    <code>docs/RELEASING.md</code>
+    <p>Potentially important repo file.</p>
+    <span>15 lines</span>
+  </article><article class="file-card">
+    <code>docs/slash-commands.md</code>
+    <p>Potentially important repo file.</p>
+    <span>67 lines</span>
   </article><article class="file-card">
     <code>docs/slash-commands/acceptpr.md</code>
     <p>Potentially important repo file.</p>
@@ -423,6 +423,9 @@ footer {
   </div><div class="risk">
     <p>Auth, token, or credential code needs tighter review.</p>
     <ul><li><code>skills/github-author-context/SKILL.md</code></li><li><code>skills/github-author-context/agents/openai.yaml</code></li></ul>
+  </div><div class="risk">
+    <p>Cookie, session, and environment config paths can expose or mishandle account access.</p>
+    <ul><li><code>skills/openclaw-relay/config/session_aliases.json</code></li></ul>
   </div><div class="risk">
     <p>Deploy/release paths can affect users or public artifacts.</p>
     <ul><li><code>docs/npm-publish-with-1password.md</code></li><li><code>release/sparkle_lib.sh</code></li><li><code>skills/release-mac-app/SKILL.md</code></li><li><code>skills/release-mac-app/scripts/lib/mac_release.sh</code></li></ul>
@@ -465,43 +468,6 @@ This repo is the canonical place for:
     </div>
   </article><article class="translation">
     <div class="code-pane">
-      <span>docs/RELEASING-MAC.md:7</span>
-      <pre><code># Releasing macOS Apps (Sparkle + GitHub)
-
-Reusable checklist distilled from recent VibeTunnel, Trimmy, and CodexBar releases. Adapt the script names and paths to the target repo before running anything.
-
-&gt; Must read: this master file lives at `~/Projects/agent-scripts/docs/RELEASING-MAC.md`. Open it alongside any repo-local release doc and reconcile differences before starting.
-
-## Scope &amp; Assumptions
-- Swift/SwiftUI macOS app shipped outside the App Store, updated via Sparkle (stable + optional prerelease feed).
-- Artifacts distributed through GitHub Releases; appcast XML is committed in the repo root.
-- Signing uses Developer ID Application cert and ed25519 Sparkle keys; notarization uses App Store Connect API keys.
-- Long-running steps (build, notarization, release scripts) should run in tmux/screen to avoid timeouts.
-</code></pre>
-    </div>
-    <div class="english-pane">
-      <span>Plain English</span>
-      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
-    </div>
-  </article><article class="translation">
-    <div class="code-pane">
-      <span>docs/RELEASING.md:7</span>
-      <pre><code># Shared Release Guardrails
-
-- Title every GitHub release as `&lt;Project&gt; &lt;version&gt;` — never the version alone.
-- Release body = the curated changelog bullets for that version, verbatim and in order; no extra meta text.
-- Attach all shipping artifacts (zips/tarballs/checksums/dSYMs as applicable) that the downstream clients expect.
-- If the repo has its own release doc, follow it; otherwise adapt this guidance to the stack and add a repo-local checklist.
-- When a release publishes, verify the tag, assets, and notes on GitHub before announcing; fix mismatches immediately (retitle, re-upload assets, or retag if necessary).
-- NPM releases: assume login is already set up; publish may require the user’s 6-digit OTP or it will fail. If OTP/TOTP is in 1Password, prefer `op` (see `docs/npm-publish-with-1password.md`).
-</code></pre>
-    </div>
-    <div class="english-pane">
-      <span>Plain English</span>
-      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
-    </div>
-  </article><article class="translation">
-    <div class="code-pane">
       <span>docs/concurrency.md:1</span>
       <pre><code># Swift Concurrency (Approachable) - RepoBar Notes
 
@@ -540,13 +506,53 @@ This is a practical, minimal checklist to get a new macOS (SwiftPM) menubar app 
       <span>Plain English</span>
       <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
     </div>
+  </article><article class="translation">
+    <div class="code-pane">
+      <span>docs/npm-publish-with-1password.md:8</span>
+      <pre><code># npm publish via tmux + op
+
+Goal: publish to npm without pasting tokens/passwords into terminal logs.
+
+Hard rule: do not run `op whoami`, `op item list`, `op item get`, `op read`, or any other
+1Password CLI command directly in a normal shell for this workflow. Use the tmux
+session below first, and send every `op` command through that tmux session. Direct
+`op` commands can trigger repeated 1Password desktop alerts.
+
+## Prereqs
+
+- 1Password desktop app unlocked + CLI integration enabled.</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
+    </div>
+  </article><article class="translation">
+    <div class="code-pane">
+      <span>docs/RELEASING-MAC.md:7</span>
+      <pre><code># Releasing macOS Apps (Sparkle + GitHub)
+
+Reusable checklist distilled from recent VibeTunnel, Trimmy, and CodexBar releases. Adapt the script names and paths to the target repo before running anything.
+
+&gt; Must read: this master file lives at `~/Projects/agent-scripts/docs/RELEASING-MAC.md`. Open it alongside any repo-local release doc and reconcile differences before starting.
+
+## Scope &amp; Assumptions
+- Swift/SwiftUI macOS app shipped outside the App Store, updated via Sparkle (stable + optional prerelease feed).
+- Artifacts distributed through GitHub Releases; appcast XML is committed in the repo root.
+- Signing uses Developer ID Application cert and ed25519 Sparkle keys; notarization uses App Store Connect API keys.
+- Long-running steps (build, notarization, release scripts) should run in tmux/screen to avoid timeouts.
+</code></pre>
+    </div>
+    <div class="english-pane">
+      <span>Plain English</span>
+      <p>This snippet is a likely implementation anchor. Read it with nearby imports and callers before changing it.</p>
+    </div>
   </article>
       </div>
     </section>
   </main>
 
   <footer>
-    Generated 2026-06-21T21:39:45.313Z from /private/source
+    Generated 2026-06-23T07:24:29.141Z from /private/source
   </footer>
 
   <script>
