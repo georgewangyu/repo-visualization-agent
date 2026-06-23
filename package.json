@@ -8,8 +8,7 @@
   },
   "scripts": {
     "start": "node src/cli.js",
-    "smoke": "node src/cli.js ../inspiration-open-source-projects/codebase-to-course --out output/codebase-to-course.html"
+    "smoke": "node src/cli.js ../inspiration-open-source-projects/agent-scripts --out output/agent-scripts.html"
   },
   "license": "MIT"
 }
-

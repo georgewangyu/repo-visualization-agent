@@ -3,8 +3,7 @@
 Generate a polished static HTML onboarding packet for a codebase so a coding
 agent can start safely and quickly.
 
-This is inspired by Zara Zhang's `codebase-to-course` taste and artifact shape,
-but aimed at agent work instead of beginner education:
+The output follows a warm developer-notebook artifact style aimed at agent work:
 
 - architecture and folder map
 - key files and entry points
