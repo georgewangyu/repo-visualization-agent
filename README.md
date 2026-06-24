@@ -1,7 +1,7 @@
-# Repo To Agent Onboarding
+# Repo Visualization Agent
 
-Generate a polished static HTML onboarding packet for a codebase so a coding
-agent can start safely and quickly.
+Generate a polished static HTML visualization report for a codebase so humans
+and coding agents can understand the repo quickly.
 
 The output follows a warm developer-notebook artifact style aimed at agent work:
 
@@ -28,8 +28,8 @@ Then open the generated HTML file in a browser.
 Generated proof objects are checked in here:
 
 ```text
-examples/agent-scripts-onboarding.html
-examples/agent-reach-onboarding.html
+examples/agent-scripts-visualization.html
+examples/agent-reach-visualization.html
 ```
 
 They were generated from:

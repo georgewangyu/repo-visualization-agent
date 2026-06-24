@@ -36,7 +36,7 @@ const repoPath = path.resolve(cwd, target);
 const report = await analyzeRepo(repoPath);
 const html = renderHtml(report);
 
-const defaultName = `${report.slug || "repo"}-onboarding.html`;
+const defaultName = `${report.slug || "repo"}-visualization.html`;
 const outputPath = path.resolve(
   cwd,
   out || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "output", defaultName),
@@ -46,4 +46,3 @@ await mkdir(path.dirname(outputPath), { recursive: true });
 await writeFile(outputPath, html, "utf8");
 
 console.log(`Wrote ${outputPath}`);
-

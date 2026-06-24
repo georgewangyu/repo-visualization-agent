@@ -1,10 +1,10 @@
 {
-  "name": "repo-to-agent-onboarding",
+  "name": "repo-visualization-agent",
   "version": "0.1.0",
-  "description": "Generate static HTML onboarding packets that help coding agents understand a repository.",
+  "description": "Generate static HTML repo visualization reports that help humans and coding agents understand a repository.",
   "type": "module",
   "bin": {
-    "repo-to-agent-onboarding": "./src/cli.js"
+    "repo-visualization-agent": "./src/cli.js"
   },
   "scripts": {
     "start": "node src/cli.js",

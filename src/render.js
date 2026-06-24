@@ -1,5 +1,5 @@
 export function renderHtml(report) {
-  const title = `${report.summary.title} Agent Onboarding`;
+  const title = `${report.summary.title} Repo Visualization`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -21,7 +21,7 @@ export function renderHtml(report) {
   </nav>
 
   <header class="hero module">
-    <p class="eyebrow">Repo To Agent Onboarding</p>
+    <p class="eyebrow">Repo Visualization Agent</p>
     <h1>${escapeHtml(title)}</h1>
     <p class="lede">${escapeHtml(report.summary.description)}</p>
     <div class="stat-row">
@@ -384,4 +384,3 @@ footer {
 }
 `;
 }
-
