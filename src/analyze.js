@@ -69,7 +69,9 @@ export async function analyzeRepo(repoPath) {
   await walk(repoPath, repoPath, files);
 
   const packageJson = await readJson(path.join(repoPath, "package.json"));
-  const readme = await readOptional(path.join(repoPath, "README.md"));
+  const rootReadme = await readOptional(path.join(repoPath, "README.md"));
+  const englishReadme = await readOptional(path.join(repoPath, "docs", "README_en.md"));
+  const readme = chooseReadme(rootReadme, englishReadme);
   const scripts = packageJson?.scripts || {};
 
   const extensions = summarizeExtensions(files);
@@ -140,18 +142,70 @@ async function readOptional(filePath) {
   }
 }
 
+function chooseReadme(rootReadme, englishReadme) {
+  if (englishReadme && englishScore(cleanText(englishReadme)) > 0.55) {
+    return englishReadme;
+  }
+  return rootReadme;
+}
+
 function summarizeReadme(readme, fallbackName) {
-  const title = readme.match(/^#\s+(.+)$/m)?.[1]?.trim() || fallbackName;
+  const title = extractTitle(readme) || fallbackName;
   const paragraphs = readme
     .split(/\n\s*\n/)
-    .map((p) => p.replace(/\s+/g, " ").trim())
+    .map((p) => cleanText(p))
+    .map((p) => removeTitlePrefix(p, title))
     .filter((p) => p && !p.startsWith("#") && !p.startsWith("```"))
+    .filter((p) => !isNavigationText(p))
+    .filter((p) => englishScore(p) > 0.45)
+    .filter((p) => p.length > 20)
     .slice(0, 2);
 
   return {
     title,
-    description: paragraphs.join(" ") || "No README summary found. Start by reading key entry files.",
+    description: paragraphs.join(" ") || "No English README summary found. Start by reading key entry files.",
   };
+}
+
+function extractTitle(readme) {
+  const markdownTitle = readme.match(/^#\s+(.+)$/m)?.[1];
+  const htmlTitle = readme.match(/<h1[^>]*>(.*?)<\/h1>/is)?.[1];
+  return cleanText(markdownTitle || htmlTitle || "");
+}
+
+function cleanText(value) {
+  return String(value || "")
+    .replace(/<img\b[^>]*>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/!\[[^\]]*]\([^)]+\)/g, "")
+    .replace(/\[([^\]]+)]\([^)]+\)/g, "$1")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/[^\x20-\x7E]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function removeTitlePrefix(value, title) {
+  const text = String(value || "").trim();
+  const cleanTitle = String(title || "").trim();
+  if (cleanTitle && text.toLowerCase().startsWith(cleanTitle.toLowerCase())) {
+    return text.slice(cleanTitle.length).trim();
+  }
+  return text;
+}
+
+function isNavigationText(value) {
+  return /quick start/i.test(value) && /platforms?/i.test(value) && /philosophy/i.test(value);
+}
+
+function englishScore(value) {
+  const text = String(value || "");
+  if (!text.trim()) return 0;
+  const asciiLettersAndSpaces = (text.match(/[A-Za-z0-9\s.,;:'"!?()[\]`/+\-$%&]+/g) || []).join("").length;
+  return asciiLettersAndSpaces / text.length;
 }
 
 function summarizeExtensions(files) {
