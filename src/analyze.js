@@ -14,6 +14,8 @@ const SKIP_DIRS = new Set([
   "output",
   "target",
   "vendor",
+  "browser-captures",
+  "browser-profiles",
 ]);
 
 const TEXT_EXTENSIONS = new Set([
@@ -116,10 +118,19 @@ async function walk(root, dir, files, depth = 0) {
 
     if (entry.isDirectory()) {
       await walk(root, abs, files, depth + 1);
-    } else if (entry.isFile() && !isGeneratedFile(entry.name)) {
+    } else if (entry.isFile() && !isGeneratedFile(entry.name) && !isCredentialFile(entry.name)) {
+      if (TEXT_EXTENSIONS.has(path.extname(entry.name))) {
+        const text = await readFile(abs, "utf8");
+        if (containsSensitiveContent(text)) continue;
+      }
       files.push(rel);
     }
   }
+}
+
+function isCredentialFile(name) {
+  return /^(credentials?|secrets?|tokens?|client[_-]?secret|service[_-]?account|oauth|auth|sessions?|cookies?)([._-].*)?\.(json|env|txt)$/i.test(name)
+    || /\.(pem|key|p12|pfx)$/i.test(name);
 }
 
 function isGeneratedFile(name) {
@@ -128,15 +139,23 @@ function isGeneratedFile(name) {
 
 async function readJson(filePath) {
   try {
-    return JSON.parse(await readFile(filePath, "utf8"));
+    return JSON.parse(await readOptional(filePath));
   } catch {
     return null;
   }
 }
 
+// Fail closed for secret-shaped contents regardless of filename. This also
+// gates direct README/package metadata reads, which do not pass through walk.
+function containsSensitiveContent(text) {
+  return /\b([a-z0-9_-]*(?:token|secret|password|passwd|authorization|cookie|private[_-]?key|api[_-]?key))\b/i.test(text)
+    || /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk|rk)_live_[A-Za-z0-9]+|\bAKIA[A-Z0-9]{16}\b|\bgh[pousr]_[A-Za-z0-9]+/.test(text);
+}
+
 async function readOptional(filePath) {
   try {
-    return await readFile(filePath, "utf8");
+    const text = await readFile(filePath, "utf8");
+    return containsSensitiveContent(text) ? "" : text;
   } catch {
     return "";
   }

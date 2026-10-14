@@ -93,7 +93,7 @@ export function renderHtml(report) {
   </main>
 
   <footer>
-    Generated ${escapeHtml(report.generatedAt)} from ${escapeHtml(report.repoPath)}.
+    Generated ${escapeHtml(report.generatedAt)} from ${escapeHtml(report.name)}.
   </footer>
 
   <script>

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import os from "node:os";
 import { analyzeRepo } from "./analyze.js";
 import { renderHtml } from "./render.js";
 import { writeFile, mkdir } from "node:fs/promises";
@@ -39,7 +39,7 @@ const html = renderHtml(report);
 const defaultName = `${report.slug || "repo"}-visualization.html`;
 const outputPath = path.resolve(
   cwd,
-  out || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "output", defaultName),
+  out || path.join(process.env.REPO_VISUALIZATION_OUTPUT_DIR || path.join(os.homedir(), ".config", "repo-visualization-agent", "artifacts"), defaultName),
 );
 
 await mkdir(path.dirname(outputPath), { recursive: true });

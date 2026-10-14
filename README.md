@@ -21,7 +21,16 @@ From this repo:
 node src/cli.js ../inspiration-open-source-projects/agent-scripts --out output/agent-scripts.html
 ```
 
-Then open the generated HTML file in a browser.
+Then open the generated HTML file in a browser. Without `--out`, reports go to
+`~/.config/repo-visualization-agent/artifacts/`, outside the implementation
+checkout. `REPO_VISUALIZATION_OUTPUT_DIR` can select another private directory.
+Reports contain source snippets; keep reports of private codebases private.
+Only deliberately public examples belong in this repository. Hidden runtime
+stores, browser capture directories, and credential files are excluded from
+filesystem discovery. Secret-shaped contents are excluded from every report
+input, including README and package metadata; this conservative check can omit
+legitimate code that discusses credentials. It is not a guarantee that arbitrary
+private information is safe to publish. Review report contents before publishing.
 
 ## Example
 
